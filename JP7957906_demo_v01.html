@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>候補保持型意味処理 デモ</title>
+<style>
+:root{--ink:#1d2b3a;--muted:#617184;--line:#cbd5df;--blue:#245d91;--hi:#245d91;--mid:#7d9cc0;--lo:#c7d2de;--amber:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:var(--ink);font-family:Meiryo,"Yu Gothic",sans-serif}
+main{max-width:1450px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:10px}
+h1{font-size:23px;margin:0 0 4px}.sub,.muted{color:var(--muted);font-size:13px}
+button{border:0;border-radius:7px;padding:8px 12px;background:var(--blue);color:white;font-weight:bold;cursor:pointer;font-family:inherit}button.alt{background:#dfe6ee;color:#26384b}button:disabled{opacity:.4}
+.steps{display:flex;gap:5px;margin:8px 0}.steps span{flex:1;text-align:center;padding:7px 3px;border-radius:6px;background:#e1e7ee;font-size:11.5px;cursor:pointer}.steps .done{background:#c9dbee}.steps .on{background:var(--blue);color:white;font-weight:bold}
+.input{background:white;border:1px solid var(--line);border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:14px}
+.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:12px}.panel{background:white;border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}
+h2{font-size:16px;margin:0 0 8px}.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{border:1px solid #9bbce0;border-radius:7px;overflow:hidden}.slot h3{font-size:13px;margin:0;padding:6px 9px;background:#e5f0ff}.vals{padding:8px;display:flex;flex-direction:column;gap:4px;min-height:40px}
+.chip{display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid #cbd8e5;border-radius:6px;padding:4px 7px;background:white}
+.chip .nm{flex:1;font-weight:bold}.w{border-radius:4px;padding:1px 7px;font-weight:bold;font-size:12px}
+.w.高{background:var(--hi);color:white}.w.中{background:var(--mid);color:white}.w.低{background:var(--lo);color:#33475b}
+.chip.sup{border:1.5px dashed var(--amber);background:#fffaf0}.chg{font-size:11px;color:var(--muted)}.chg b{color:var(--ink)}
+.tagsup{font-size:10px;color:var(--amber);font-weight:bold}
+.note{margin-top:8px;padding:9px;background:#f3f6f9;border-radius:7px;font-size:12.5px;line-height:1.55}
+.why{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:5px}.why div{font-size:11.5px;background:#f7f9fb;border:1px solid #e0e6ed;border-radius:5px;padding:5px 7px;line-height:1.45}.why b{color:var(--blue)}
+.bank{border:2px solid #5a7188;border-radius:10px;padding:10px;background:#fbfdff}.banktitle{font-size:16px;font-weight:bold;margin-bottom:8px}
+.bankgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.subbox{padding:8px;border-radius:8px;min-width:0}.frame{border:1.5px solid #8bb1dc;background:#f5faff}.records{border:1.5px solid #86b9a8;background:#f4fbf8}.priority{grid-column:1/-1;border:1.5px solid #d6b16c;background:#fffaf0}
+.subbox h3{font-size:13px;margin:0 0 6px}.fcard{background:white;border:1px solid #d3dee8;border-radius:6px;padding:6px;margin:5px 0;font-size:11.5px;line-height:1.45}.fcard.ref{outline:2px solid var(--amber)}
+.fslots{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;margin-top:4px}.fslots i{font-style:normal;color:var(--muted)}
+.rcard{background:white;border:1px solid #c5ded5;border-radius:6px;padding:6px;margin:4px 0;font-size:11.5px;line-height:1.5}.rcard b{color:#287966}.rcard.wait{color:#9aa8b6;border-style:dashed}
+.pr{display:flex;gap:12px;align-items:center}.pr svg{flex:0 0 330px}.pr .txt{font-size:12px;line-height:1.6}
+.empty{border:1.5px dashed #b8c4d0;border-radius:6px;padding:10px;text-align:center;color:#8a99a8;font-size:12px;background:#fafbfc}.pre{background:#eef3f8;border:1px solid #d8e1ea;border-radius:6px;padding:6px;margin:4px 0;font-size:11.5px;line-height:1.5}.pre b{color:#5a7188}.sec{font-size:11px;color:var(--muted);margin:6px 0 2px;font-weight:bold}.ptag{display:inline-block;background:white;border:1px solid #e2d0ac;border-radius:5px;padding:5px 8px;font-size:12px;margin:0 0 6px}
+.foot{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+@media(max-width:900px){header{display:block}.layout{grid-template-columns:1fr}.pr{display:block}}
+</style></head><body><main>
+<header><div><h1>候補保持型意味処理 — 犬の画像を処理する</h1><div class="sub">特許第7957906号　明細書の実施例に基づく処理を再現したデモです</div></div>
+<div class="controls"><button id="prev" class="alt">前の処理</button> <button id="next">次の処理</button> <button id="first" class="alt">最初から</button></div></header>
+<div class="steps" id="steps"></div>
+<div class="input"><b id="inputlabel">入力：犬の画像</b>　<span id="desc"></span></div>
+<div class="layout">
+<section class="panel"><h2>現在の意味処理 <span class="muted" id="stage"></span></h2><div class="slots" id="slots"></div><div class="why" id="why"></div><div class="note" id="note"></div></section>
+<section class="panel"><div class="bank"><div class="banktitle">過去参照バンク（200）</div><div class="bankgrid">
+<div class="subbox frame"><h3>内部表現フレーム（70）</h3><div id="frames"></div></div>
+<div class="subbox records"><h3>意味処理記録データ</h3><div id="records"></div></div>
+<div class="subbox priority"><h3>参照優先度（フレーム単位）</h3><div id="prio"></div></div>
+</div></div></section>
+</div>
+<div class="foot">表示する候補値・重み値・参照優先度は、明細書の図１（階層関係の定義）、図６および参照優先度の具体例（上限値100、下限値0、K＝10、α＝0.9）に基づきます。</div>
+</main>
+<script>
+const SN=["主題","因果","時系列","対象"];
+const ST=["①意味抽出","②過去参照","③文脈整合度評価","④意味補完","⑤フレーム生成","⑥フレーム蓄積","⑦記録データ蓄積"];
+// [名前, スロット, 抽出時, 評価後, 補完候補か, 抽出順, 正規化後の順]
+const C=[
+["犬",0,"高","高",0,1,1],["哺乳類",0,"中","高",0,2,2],["動物",0,"中","低",0,3,3],["ペット",0,null,"低",1,9,4],
+["興味",1,"中","高",0,1,1],["警戒",1,"中","低",0,2,2],["吠える",1,"中","低",0,3,3],["噛む",1,"中","低",0,4,4],["注意喚起",1,null,"低",1,9,5],
+["現在",2,"高","高",0,1,1],["進行中",2,"中","高",0,2,2],["観測日時",2,null,"低",1,9,3],
+["話者",3,"中","中",0,1,2],["飼い主",3,"中","高",0,2,1],["周囲の人物",3,null,"低",1,9,3]];
+const WHY=[["犬","記憶の「犬（高）」と一致","第一の水準・高のまま"],["哺乳類","記憶の「犬（高）」の上位","第一の水準・中→高"],["動物","記憶の「犬」と階層が２段離れ、大ざっぱすぎ","第三の水準・中→低"],["興味","記憶の「興味（高）」と一致","第一の水準・中→高"],["警戒・吠える・噛む","記憶の「興味」と対立","第三の水準・中→低"],["現在・進行中","記憶の「現在（高）」と一致・その下位","第一の水準・進行中は中→高"],["飼い主","記憶の「飼い主（高）」と一致","第一の水準・中→高"],["話者","一致も対立もしない","第二の水準・中のまま"]];
+const NOTE=[
+"画像の特徴量から候補値を取り出し、初期重み値（高・中）を付けます。候補値は一つに確定せず、すべて保持したまま次へ渡します。",
+"過去参照バンクから、参照優先度が最も高いフレームを一つだけ取り出します。この段階では重み値を書き換えません。",
+"取り出した記憶と見比べ、図１の辞書（上位・下位・対立・階層番号）で機械的に判定して、重み値を書き換えます。下がった候補値も消しません。",
+"記憶にあって今回の候補値群にないもの（ペット・注意喚起・観測日時・周囲の人物）を補います。補った候補値は必ず「低」から始まります。",
+"重み値の高い順に並べ（同じ重み値なら抽出した候補値が先）、四つのスロットに格納して内部表現フレームを作ります。重み値は変わりません。",
+"フレームを過去参照バンクに蓄積し、参照優先度の上限値（100）を付けます。蓄積されている各フレームの参照優先度は、ここで更新されます。",
+"①から④の各段階の内部状態を、意味処理記録データとして、このフレームと対応付けて時系列で蓄積します。フレームが整理された後も、記録データは残ります。"];
+const PRE=["初期状態（空）","今回の処理開始時点"];
+const PNOTE=["過去参照バンクは空の初期状態です。内部表現フレーム（４スロットを持つもの）も、意味処理記録データも、参照優先度も、まだ一つもありません。",
+"過去に行われた別の意味処理によって、過去参照バンクにデータが蓄積された状態です。ここにあるフレーム・記録データ・参照優先度は、これから処理する犬の画像の結果ではありません。この時点から、今回の犬の画像の処理を始めます。"];
+const PDESC=["入力はまだありません。過去参照バンクは空です（初期状態・未蓄積）。","これから処理します。過去参照バンクには、過去の処理によってデータが蓄積されています（今回の処理開始時点）。"];
+let k=8,n=6;
+const w=(c)=>n<2?c[2]:c[3];
+function chips(i){
+ let L=C.filter(c=>c[1]===i&&(n>=3||!c[4]));
+ L.sort((a,b)=>n>=4?a[6]-b[6]:a[5]-b[5]);
+ return L.map(c=>{const cur=w(c);let chg="";
+  if(c[4]) chg=`<span class="tagsup">補完</span>`;
+  else if(n>=2&&c[2]!==c[3]) chg=`<span class="chg">${c[2]}→<b>${c[3]}</b></span>`;
+  return `<div class="chip${c[4]?" sup":""}"><span class="nm">${c[0]}</span>${chg}<span class="w ${cur}">${cur}</span></div>`}).join("");}
+const REF={t:"記憶のフレーム（参照元）",v:["犬（高）・ペット（中）","興味（高）・注意喚起（中）","現在（高）・観測日時（中）","飼い主（高）・周囲の人物（中）"]};
+const NEW={t:"新しいフレーム：犬の画像",v:["犬・哺乳類（高）、動物・ペット（低）","興味（高）、警戒・吠える・噛む・注意喚起（低）","現在・進行中（高）、観測日時（低）","飼い主（高）、話者（中）、周囲の人物（低）"]};
+function fcard(f,cls,st){return `<div class="fcard ${cls}"><b>${f.t}</b> <span class="muted">${st}</span><div class="fslots">${f.v.map((v,i)=>`<i>${SN[i]}</i><span>${v}</span>`).join("")}</div></div>`}
+const REC=[["①意味抽出","11個の候補値と初期重み値（高２・中９）"],["②過去参照","参照優先度が最も高いフレームを１つ参照"],["③文脈整合度評価","第一の水準６、第二の水準１、第三の水準４。重み値を書換え"],["④意味補完","ペット・注意喚起・観測日時・周囲の人物を「低」で追加"]];
+function prio(){
+ if(n<5)return `<div class="muted" style="font-size:12px">フレームが蓄積されると、参照優先度の上限値（100）が付きます。</div>`;
+ const X=t=>20+t*17.5,Y=v=>10+(100-v)*0.9;
+ return `<div class="pr"><svg viewBox="0 0 330 115" role="img" aria-label="参照優先度の推移">
+ <line x1="20" y1="${Y(0)}" x2="310" y2="${Y(0)}" stroke="#d6b16c" stroke-dasharray="4 3"/>
+ <line x1="20" y1="10" x2="20" y2="${Y(0)}" stroke="#9aa8b6"/>
+ <polyline fill="none" stroke="#245d91" stroke-width="2.5" points="${X(0)},${Y(100)} ${X(15)},${Y(4)} ${X(16)},${Y(0)}"/>
+ <circle cx="${X(0)}" cy="${Y(100)}" r="4" fill="#245d91"/><circle cx="${X(16)}" cy="${Y(0)}" r="4" fill="#b7791f"/>
+ <text x="30" y="14" font-size="10" fill="#617184">参照優先度100（上限値）</text><text x="24" y="${Y(0)-4}" font-size="10" fill="#b7791f">下限値 0</text>
+ <text x="${X(16)}" y="${Y(0)+13}" font-size="10" fill="#b7791f" text-anchor="end">T＝16で整理</text><text x="${X(0)}" y="${Y(0)+12}" font-size="10" fill="#617184">T＝0</text></svg>
+ <div class="txt">このフレームは候補値15個のうち「高」が６個（割合0.4）。<br>参照優先度＝100−6.4×T（Tは時系列距離）。<br>「高」の割合が大きいフレームほど、ゆっくり下がります。<br>下限値に達するとフレームは整理されますが、<b>記録データは残ります</b>。</div></div>`;}
+function emptyBank(){
+ document.querySelector("#frames").innerHTML=`<div class="empty">未蓄積<br>４スロット（主題・因果・時系列・対象）を持つフレームはまだありません</div>`;
+ document.querySelector("#records").innerHTML=`<div class="empty">未蓄積<br>記録データはまだありません</div>`;
+ document.querySelector("#prio").innerHTML=`<div class="empty">未設定<br>管理するフレームがありません</div>`;}
+const OLDREC=`<div class="sec">過去の処理の記録</div><div class="pre"><b>記録データ（記憶のフレームに対応）</b><br>過去の入力に対する①〜④の各段階の記録</div>`;
+const OLDPRIO=`<span class="ptag">記憶のフレーム：参照可能（過去の処理で設定され、下限値に達していない）</span>`;
+function render(){
+ n=k-2;
+ const ALL=PRE.concat(ST);
+ document.querySelector("#steps").innerHTML=ALL.map((s,i)=>`<span class="${i===k?"on":i<k?"done":""}" data-s="${i}">${i+1}. ${s}</span>`).join("");
+ document.querySelectorAll("[data-s]").forEach(e=>e.onclick=()=>{k=+e.dataset.s;render()});
+ document.querySelector("#prev").disabled=k===0;document.querySelector("#next").disabled=k===8;
+ document.querySelector("#inputlabel").textContent=k===0?"入力：なし":"入力：犬の画像";
+ if(k<2){
+  document.querySelector("#stage").textContent=PRE[k];
+  document.querySelector("#desc").textContent=PDESC[k];
+  document.querySelector("#slots").innerHTML=SN.map(s=>`<div class="slot"><h3>${s}スロット</h3><div class="vals"><span class="muted">候補値はまだありません</span></div></div>`).join("");
+  document.querySelector("#why").innerHTML="";
+  document.querySelector("#note").textContent=PNOTE[k];
+  if(k===0){emptyBank();return;}
+  document.querySelector("#frames").innerHTML=`<div class="sec">過去の処理で蓄積されたフレーム</div>`+fcard(REF,"","参照可能");
+  document.querySelector("#records").innerHTML=OLDREC+`<div class="sec">今回の処理（犬の画像）</div><div class="muted" style="font-size:11px">まだ始まっていません</div>`;
+  document.querySelector("#prio").innerHTML=OLDPRIO;
+  return;}
+ document.querySelector("#stage").textContent=ST[n]+"の後";
+ document.querySelector("#desc").textContent=NOTE[n].split("。")[0]+"。";
+ document.querySelector("#slots").innerHTML=SN.map((s,i)=>`<div class="slot"><h3>${s}スロット</h3><div class="vals">${chips(i)}</div></div>`).join("");
+ document.querySelector("#why").innerHTML=n>=2?WHY.map(x=>`<div><b>${x[0]}</b>：${x[1]}<br><span class="muted">${x[2]}</span></div>`).join(""):"";
+ document.querySelector("#note").textContent=NOTE[n];
+ document.querySelector("#frames").innerHTML=`<div class="sec">過去の処理で蓄積されたフレーム</div>`+fcard(REF,n>=1?"ref":"",n>=1?"← 今回参照":"参照可能")+(n>=5?`<div class="sec">今回の処理で蓄積されたフレーム</div>`+fcard(NEW,"","参照優先度100"):"");
+ document.querySelector("#records").innerHTML=OLDREC+`<div class="sec">今回の処理（犬の画像）</div>`+REC.map((r,i)=>i<=n?`<div class="rcard"><b>${r[0]}</b><br>${r[1]}</div>`:`<div class="rcard wait">${r[0]}<br>（未取得）</div>`).join("")+`<div class="muted" style="font-size:11px">${n>=6?"フレームと対応付けて蓄積済み":"各段階で取得し、⑦で蓄積"}</div>`;
+ document.querySelector("#prio").innerHTML=(n>=5?`<span class="ptag">記憶のフレーム：⑥で参照優先度を更新（下限値に達していないため保持）</span>`:OLDPRIO)+prio();
+}
+document.querySelector("#next").onclick=()=>{if(k<8){k++;render()}};document.querySelector("#prev").onclick=()=>{if(k>0){k--;render()}};document.querySelector("#first").onclick=()=>{k=0;render()};
+render();
+</script></body></html>
